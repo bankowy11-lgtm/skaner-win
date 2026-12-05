@@ -69,7 +69,7 @@
 <body>
 <header>
   <h1>🍷 Skaner Win</h1>
-  <p>Słodkie, półsłodkie, półwytrawne czy wytrawne?</p>
+  <p>Wina włoskie: secco, amabile czy dolce?</p>
 </header>
 <main>
   <section class="card" id="scanCard">
@@ -78,14 +78,14 @@
     <input id="camInput" type="file" accept="image/*" capture="environment" class="hidden">
     <label class="btn btn-sec" for="galInput">🖼️ Wybierz zdjęcie z galerii</label>
     <input id="galInput" type="file" accept="image/*" class="hidden">
-    <p class="tip">💡 Najlepiej sfotografuj <b>z bliska tylną, polską naklejkę</b> – tam prawie zawsze jest napisane np. <i>„wino czerwone wytrawne”</i>. Jeśli w kadrze będzie też <b>kod kreskowy</b>, sprawdzę go dodatkowo w bazie.</p>
+    <p class="tip">💡 Sfotografuj <b>z bliska przednią etykietę</b> – szukam słów <i>secco, abboccato, amabile, dolce, brut, extra dry</i> i nazwy wina (Chianti, Primitivo, Moscato…). Jeśli jest polska naklejka – też ją złap. Gdy w kadrze będzie <b>kod kreskowy</b>, sprawdzę go w bazie.</p>
   </section>
 
   <section class="card" id="status">
     <div class="spinner"></div>
     <div id="statusText">Czytam etykietę…</div>
     <div class="bar"><i id="prog"></i></div>
-    <div class="muted" id="statusHint">Za pierwszym razem pobieram słownik (ok. 10 MB) – potem działa szybciej.</div>
+    <div class="muted" id="statusHint">Za pierwszym razem pobieram słowniki włoski i polski (ok. 15 MB) – potem działa szybciej.</div>
   </section>
 
   <section class="card" id="result">
@@ -121,7 +121,16 @@
       <tr><td><span class="dot" style="background:var(--c2)"></span><b>Półsłodkie</b></td><td>12–45 g/l</td></tr>
       <tr><td><span class="dot" style="background:var(--c3)"></span><b>Słodkie</b></td><td>ponad 45 g/l</td></tr>
     </table>
-    <p class="muted">Musujące: brut nature / extra brut / brut = wytrawne · extra dry = półwytrawne · dry / sec / demi-sec = półsłodkie · doux = słodkie.<br>
+    <h2 style="margin-top:14px">🇮🇹 Słowniczek włoski</h2>
+    <table class="leg">
+      <tr><td><b>secco / asciutto</b></td><td>wytrawne</td></tr>
+      <tr><td><b>abboccato</b>, semisecco</td><td>półwytrawne</td></tr>
+      <tr><td><b>amabile</b></td><td>półsłodkie</td></tr>
+      <tr><td><b>dolce</b>, passito, vendemmia tardiva</td><td>słodkie</td></tr>
+      <tr><td>brak słowa (Chianti, Primitivo, Pinot Grigio…)</td><td>prawie zawsze wytrawne</td></tr>
+    </table>
+    <p class="muted"><b>Spumante (Prosecco, Asti…):</b> brut nature / extra brut / brut = wytrawne · extra dry = półwytrawne · dry (secco) i demi-sec (abboccato) = półsłodkie · dolce = słodkie. <b>Frizzante</b> (Lambrusco) używa zwykłej skali.<br>
+    Uwaga na pułapki: <b>Dolcetto</b> i <b>Amarone</b> są wytrawne, a <b>Moscato d'Asti</b> i <b>Brachetto</b> słodkie.<br>
     Rozpoznaję też napisy włoskie (secco, abboccato, amabile, dolce), niemieckie (trocken, halbtrocken, lieblich, süß), francuskie, hiszpańskie, angielskie i węgierskie.</p>
   </section>
   <p class="muted" style="text-align:center">Zdjęcia nie są nigdzie wysyłane – tekst jest czytany na telefonie. Kod kreskowy sprawdzam w otwartej bazie Open Food Facts.</p>
@@ -147,7 +156,7 @@ function norm(s){
 const CANON = ['wytrawne','wytrawny','wytrawna','polwytrawne','polwytrawny','polwytrawna','polslodkie','polslodki','polslodka',
   'slodkie','slodki','slodka','halbtrocken','trocken','lieblich','feinherb','amabile','abboccato','semisecco','semiseco',
   'semidulce','abocado','demisec','demidulce','moelleux','liquoreux','felszaraz','feledes','szaraz','musujace','czerwone',
-  'czerwony','biale','bialy','rozowe','spumante','frizzante','deserowe','lambrusco','prosecco'];
+  'czerwony','biale','bialy','rozowe','spumante','frizzante','deserowe','lambrusco','prosecco','passito','vendemmia','tardiva','moscato','montepulciano','valpolicella','primitivo','vermentino','verdicchio','trebbiano'];
 function lev(a,b,max){
   if(Math.abs(a.length-b.length)>max) return max+1;
   let prev=Array.from({length:b.length+1},(_,i)=>i);
@@ -184,12 +193,13 @@ const RULES = [
   [/ halb ?trocken\w* /g,'sdry',1.2], [/ feinherb\w* /g,'sdry',1.2], [/ lieblich\w* /g,'ssweet',1.2],
   [/ semi ?secc?o /g,'sdry',1.2], [/ semi ?dulce /g,'ssweet',1.2], [/ demi ?dulce /g,'ssweet',1.2],
   [/ meio ?seco /g,'sdry',1.2], [/ meio ?doce /g,'ssweet',1.2], [/ medio ?dulce /g,'ssweet',1.2],
-  [/ abboccato /g,'sdry',1.2], [/ abocado /g,'sdry',1], [/ amabile /g,'ssweet',1.2],
+  [/ abboccato /g, sp=>sp?'ssweet':'sdry',1.2], [/ abocado /g,'sdry',1], [/ amabile /g,'ssweet',1.2],
   [/ demi ?sec /g, sp=>sp?'ssweet':'sdry',1.2],
   [/ (off|medium|semi) ?dry /g,'sdry',1.2], [/ (medium|semi) ?sweet /g,'ssweet',1.2],
   [/ fel ?szaraz /g,'sdry',1.2], [/ fel ?edes /g,'ssweet',1.2],
   [/ extra ?(dry|sec|seco|secco) /g,'sdry',1.2],
-  [/ brut ?nature /g,'dry',1.2], [/ pas ?dose /g,'dry',1.2], [/ dosage ?zero /g,'dry',1.2], [/ extra ?brut /g,'dry',1.2],
+  [/ brut ?nature /g,'dry',1.2], [/ pas ?dose /g,'dry',1.2], [/ dosa(ge|ggio) ?zero /g,'dry',1.2],
+  [/ dolce ?naturale /g,'sweet',1.2], [/ vendemmia ?tardiva /g,'sweet',1.2], [/ (passito|muffato) /g,'sweet',1], [/ liquoroso /g,'sweet',.7], [/ extra ?brut /g,'dry',1.2],
   [/ brut /g,'dry',1.1],
   [/ moelleux /g,'ssweet',1], [/ liquoreux /g,'sweet',1], [/ doux /g,'sweet',1],
   [/ edel ?su(e)?ss?\w* /g,'sweet',1], [/ trockenbeerenauslese /g,'sweet',1], [/ beerenauslese /g,'sweet',1],
@@ -198,12 +208,21 @@ const RULES = [
   [/ [st]lodk(ie|i|a) /g,'sweet',1], [/ [st]lodk\w* /g,'sweet',.25],
   [/ deserowe /g,'sweet',.8],
   [/ trocken /g,'dry',1.1], [/ su(e)?ss(e|er|es)? /g,'sweet',.9],
-  [/ secco /g,'dry',1], [/ seco /g,'dry',1], [/ sec /g,'dry',.7], [/ szaraz /g,'dry',1],
+  [/ secco /g, sp=>sp?'ssweet':'dry',1], [/ asciutto /g,'dry',1], [/ seco /g,'dry',1], [/ sec /g, sp=>sp?'ssweet':'dry',.7], [/ szaraz /g,'dry',1],
   [/ dolce /g,'sweet',.9], [/ dulce /g,'sweet',.9], [/ doce /g,'sweet',.7], [/ edes /g,'sweet',.8],
   [/ dry /g, sp=>sp?'ssweet':'dry',.6], [/ sweet /g,'sweet',.45]
 ];
 // style wina rozpoznawane po nazwie – słabsza waga
 const STYLES = [
+  // --- WŁOSKIE: słodkie z natury ---
+  [/ (moscato|moscatel\w*) /g,'sweet','włoskie Moscato jest zwykle słodkie'],
+  [/ (recioto|sciacchetra|torcolato|picolit|ramandolo|aleatico|malvasia delle lipari|moscato di pantelleria|passito di pantelleria|albana passito|vin santo|vinsanto|marsala dolce|freisa dolce) /g,'sweet','to włoskie wino deserowe'],
+  [/ (malvasia dolce|malvasia frizzante|malvasia emilia) /g,'ssweet','Malvasia musująca/frizzante bywa zwykle słodkawa'],
+  // --- WŁOSKIE: wytrawne z natury (gdy brak słowa o słodkości) ---
+  [/ (chianti|brunello|rosso di montalcino|barolo|barbaresco|nebbiolo|langhe|roero|gattinara|ghemme|amarone|valpolicella|ripasso|bardolino|montepulciano|vino nobile|morellino|bolgheri|sangiovese|rosso toscano|toscana rosso|rosso piceno|conero|sagrantino|montefalco|carmignano|cannonau|nero d ?avola|frappato|cerasuolo|etna rosso|etna bianco|primitivo|negroamaro|salice salentino|nero di troia|susumaniello|aglianico|taurasi|falerno|piedirosso|ciro|gaglioppo|barbera|dolcetto|grignolino|ruche|teroldego|lagrein|marzemino|refosco|schioppettino|valtellina|sforzato|sfursat|garda|merlot|cabernet|pinot nero|syrah|rosso veneto) /g,'dry','włoskie wino tego typu jest wytrawne'],
+  [/ (pinot grigio|ramato|chardonnay|sauvignon|vermentino|verdicchio|soave|gavi|cortese|arneis|fiano|greco|falanghina|insolia|inzolia|grecanico|grillo|catarratto|zibibbo secco|trebbiano|pecorino|passerina|lugana|custoza|orvieto|frascati|est est|vernaccia|ribolla|friulano|traminer|gewurztraminer|muller thurgau|kerner|sylvaner|vermentino|carricante|nuragus|bianco di custoza|garganega|pignoletto|bianco emilia|roero arneis|timorasso|coda di volpe) /g,'dry','włoskie wino białe tego typu jest wytrawne'],
+  // Uwaga: Dolcetto i Amarone mylą nazwą – są wytrawne
+  [/ (lambrusco|bonarda|freisa|brachetto d acqui|prosecco|franciacorta|trento|(?<!d )asti) /g,null,''],
   [/ (moscato d ?asti|asti spumante|asti docg|asti dolce|brachetto|fragolino) /g,'sweet','wina typu Asti / Moscato / Fragolino są słodkie'],
   [/ (sauternes|barsac|tokaji aszu|tokaj aszu|aszu|eiswein|ice ?wine|passito|vin santo|recioto|pedro ximenez|vendange tardive|late harvest|kagor) /g,'sweet','to styl wina deserowego'],
   [/ (porto|port wine|tawny|madeira|malaga) /g,'sweet','wina wzmacniane tego typu są zwykle słodkie'],
@@ -213,12 +232,12 @@ const STYLES = [
 const CONTEXT = new Set(('wino wina winem czerwone czerwony czerwona biale bialy biala rozowe rozowy musujace musujacy perliste '+
   'vino rosso bianco rosato wine red white rose wein rotwein weisswein vin rouge blanc tinto blanco branco '+
   'spumante frizzante sekt cava prosecco champagne szampan lambrusco cremant vinho bor voros feher').split(' '));
-const SPARK = / (musujac\w*|spumante|sekt|cava|champagne|szampan\w*|cremant|prosecco|perlage|sparkling|mousseux|espumoso|franciacorta) /;
+const SPARK = / (musujac\w*|spumante|metodo classico|metodo martinotti|charmat|trentodoc|talento|sekt|cava|champagne|szampan\w*|cremant|prosecco|perlage|sparkling|mousseux|espumoso|franciacorta) /;
 
 function analyze(raw, sourceLabel){
   let t = fixOcr(norm(raw));
   const sparkling = SPARK.test(t);
-  const scores={dry:0,sdry:0,ssweet:0,sweet:0}, hits=[];
+  const scores={dry:0,sdry:0,ssweet:0,sweet:0}, hits=[], notes=new Set();
   let work=t;
   for(const [re,catDef,w] of RULES){
     re.lastIndex=0;
@@ -238,11 +257,18 @@ function analyze(raw, sourceLabel){
   for(const [re,cat,why] of STYLES){
     re.lastIndex=0; let m;
     while((m=re.exec(t))){
+      if(!cat){ notes.add(m[1]); continue; }
       scores[cat]+=.8;
       hits.push({cat,word:m[1],w:.8,style:why,snip:t.slice(Math.max(0,m.index-25),m.index)+' ⟦'+m[1]+'⟧ '+t.slice(m.index+m[0].length-1,m.index+m[0].length+25),src:sourceLabel});
     }
   }
-  return {scores,hits,sparkling,text:t};
+  // Włoskie wino spokojne bez żadnego słowa o słodkości → wytrawne (domyślny styl)
+  const italian=/ (doc|docg|igt|igp|dop|vino rosso|vino bianco|vino rosato|vino da tavola|prodotto in italia|imbottigliato|denominazione|indicazione geografica|italia) /.test(t);
+  const anyTerm=hits.some(h=>!h.style);
+  if(italian && !anyTerm && !sparkling && !/ (lambrusco|bonarda|malvasia|moscato|brachetto|freisa) /.test(t)){
+    scores.dry+=.6; hits.push({cat:'dry',word:'brak słowa o słodkości',w:.6,style:'włoskie wino spokojne (DOC/IGT) bez napisu amabile/dolce jest wytrawne',snip:'na etykiecie nie ma słów amabile / abboccato / dolce',src:sourceLabel});
+  }
+  return {scores,hits,sparkling,notes:[...notes],text:t};
 }
 
 /* ---------- Open Food Facts (kod kreskowy) ---------- */
@@ -318,7 +344,7 @@ let workerP=null;
 function getWorker(){
   if(!workerP) workerP=(async()=>{
     await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-    return Tesseract.createWorker('pol+eng',1,{logger:m=>{
+    return Tesseract.createWorker('ita+pol',1,{logger:m=>{
       if(m.status==='recognizing text') setProg(passBase+m.progress*passSpan, 'Czytam etykietę…');
       else if(/loading|initializ/.test(m.status)) setProg(Math.min(.15,(m.progress||0)*.15),'Przygotowuję słownik (tylko za pierwszym razem dłużej)…');
     }});
@@ -365,10 +391,11 @@ function setHist(h){try{localStorage.setItem('skanerWin.hist',JSON.stringify(h.s
 
 function combine(parts){
   const scores={dry:0,sdry:0,ssweet:0,sweet:0}, hits=[]; let sparkling=false;
-  for(const p of parts){ if(!p) continue; for(const k in scores) scores[k]+=p.scores[k]; hits.push(...p.hits); sparkling=sparkling||p.sparkling; }
+  const notes=new Set();
+  for(const p of parts){ if(!p) continue; for(const k in scores) scores[k]+=p.scores[k]; hits.push(...p.hits); sparkling=sparkling||p.sparkling; (p.notes||[]).forEach(n=>notes.add(n)); }
   const ranked=ORDER.slice().sort((a,b)=>scores[b]-scores[a]);
   const top=ranked[0], s=scores[top];
-  return {scores,hits,sparkling,top: s>0?top:null, topScore:s, second: scores[ranked[1]]>0?ranked[1]:null};
+  return {scores,hits,sparkling,notes:[...notes],top: s>0?top:null, topScore:s, second: scores[ranked[1]]>0?ranked[1]:null};
 }
 
 /* ---------- UI ---------- */
@@ -446,12 +473,22 @@ function render(ocrRes, bc, err){
   }
   let conf='';
   if(mine) conf='✅ <b>Pewne</b> – sam(a) oznaczyłeś(-aś) to wino wcześniej.';
-  else if(!top) conf='Spróbuj: zdjęcie <b>z bliska</b>, ostre, dobrze oświetlone, na <b>tylną polską naklejkę</b> (napis „wino … wytrawne/słodkie”). Możesz też wpisać nazwę wina niżej.';
+  else if(!top) conf='Spróbuj zrobić zdjęcie <b>przedniej etykiety</b> (tam bywa secco/amabile/dolce/brut) albo zdjęcie <b>z bliska</b>, ostre, dobrze oświetlone, na <b>tylną polską naklejkę</b> (napis „wino … wytrawne/słodkie”). Możesz też wpisać nazwę wina niżej.';
   else if(R.topScore>=3) conf='✅ <b>Pewne</b> – na etykiecie jest jednoznaczny napis.';
-  else if(R.topScore>=1) conf='👍 <b>Prawdopodobne</b> – znalazłem pasujące słowo, ale bez kontekstu „wino …”.';
+  else if(!R.hits.some(h=>h.cat===top&&!h.style)) conf='👍 <b>Prawdopodobne</b> – rozpoznane po nazwie/typie wina (nie ma napisu secco/amabile/dolce). Jeśli możesz, sfotografuj też tylną etykietę.';
+  else if(R.topScore>=1) conf='✅ <b>Pewne</b> – na etykiecie jest napis określający słodkość.';
   else conf='⚠️ <b>Niepewne</b> – to tylko wskazówka (np. po nazwie/stylu wina). Najlepiej zrób zdjęcie tylnej etykiety.';
   if(!mine && top && R.second && R.scores[R.second]>=R.topScore*.6) conf+=`<br><span class="muted">Na etykiecie jest też słowo sugerujące: <b>${CATS[R.second].short}</b> – sprawdź poniżej.</span>`;
-  if(R.sparkling) conf+='<br><span class="muted">🍾 Wino musujące – dla musujących skala cukru jest trochę inna (brut = wytrawne).</span>';
+  if(R.sparkling) conf+='<br><span class="muted">🍾 Spumante – skala: brut/extra brut = wytrawne · extra dry = półwytrawne · <b>dry/secco i demi-sec/abboccato = półsłodkie</b> · dolce = słodkie.</span>';
+  const NOTE={lambrusco:'Lambrusco bywa <b>secco</b> (wytrawne), <b>amabile</b> (półsłodkie) lub <b>dolce</b> (słodkie) – to słowo jest zwykle na etykiecie z przodu, obok nazwy.',
+    bonarda:'Bonarda bywa <b>secca</b> albo <b>amabile</b> (półsłodka) – szukaj tego słowa.',
+    freisa:'Freisa bywa <b>secca</b> albo <b>amabile/dolce</b>.',
+    'brachetto d acqui':'Brachetto d\'Acqui to zwykle wino <b>słodkie</b>, czerwone musujące.',
+    prosecco:'Prosecco: <b>Brut</b> = wytrawne, <b>Extra Dry</b> = półwytrawne, <b>Dry</b> = półsłodkie. Napis jest na przedniej etykiecie lub kapslu.',
+    franciacorta:'Franciacorta to zwykle <b>Brut</b> (wytrawne) – sprawdź napis Brut / Satèn / Dosaggio zero.',
+    trento:'Trento DOC to zwykle <b>Brut</b> (wytrawne).',
+    asti:'Asti / Moscato d\'Asti są <b>słodkie</b>.'};
+  if(!mine && !R.hits.some(h=>!h.style)) (R.notes||[]).forEach(n=>{ if(NOTE[n] && !(n==='asti'&&top==='sweet')) conf+='<br><span class="muted">ℹ️ '+NOTE[n]+'</span>'; });
   if(bc) conf+=`<br><span class="muted">🔢 Kod kreskowy: ${bc.code}${offName?' – '+esc(offName):bc.off===null?' (brak w bazie)':''}</span>`;
   $('conf').innerHTML=conf;
 
